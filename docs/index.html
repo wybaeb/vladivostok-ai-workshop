@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Практикум: собираем RAG-агента — Владивосток 2026</title>
+<style>
+  :root{
+    --navy:#023D67; --teal:#03749C; --sky:#15B1D7; --light:#85CFEC;
+    --orange:#F97304; --orange2:#D44206; --bg:#FFFFFF; --soft:#E8F4FA;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{font-family:Arial, Helvetica, sans-serif; color:#1a1a1a; background:var(--bg); line-height:1.55;}
+  .wave-top{display:block; width:100%; height:90px;}
+  .wave-bottom{display:block; width:100%; height:120px; margin-top:64px;}
+  .wrap{max-width:1040px; margin:0 auto; padding:0 24px;}
+  header .label{color:var(--teal); font-weight:bold; font-size:14px; letter-spacing:.06em; text-transform:uppercase;}
+  h1{color:var(--orange); font-size:clamp(26px, 4vw, 40px); margin:10px 0 14px;}
+  .sub{color:var(--navy); font-size:18px;}
+  .sub b{color:var(--teal);}
+  h2{color:var(--orange); font-size:26px; margin:48px 0 18px; border-left:6px solid var(--sky); padding-left:14px;}
+  h3{color:var(--navy); font-size:19px; margin:0 0 8px;}
+  .cards{display:grid; grid-template-columns:1fr; gap:28px;}
+  .card{border:1px solid #d7e9f2; border-radius:16px; overflow:hidden; box-shadow:0 4px 18px rgba(2,61,103,.07);}
+  .card img{width:100%; display:block; border-bottom:1px solid #e3eef5;}
+  .card .body{padding:18px 22px 22px;}
+  .card p{color:#333; font-size:15px; margin:6px 0 14px;}
+  .badge{display:inline-block; background:var(--soft); color:var(--teal); font-size:12.5px; font-weight:bold;
+         border-radius:999px; padding:4px 12px; margin-bottom:8px;}
+  .btn{display:inline-block; background:linear-gradient(135deg, var(--orange), var(--orange2)); color:#fff;
+       text-decoration:none; font-weight:bold; font-size:15px; padding:10px 22px; border-radius:999px; margin-right:10px;}
+  .btn.alt{background:var(--teal);}
+  .q{background:var(--soft); border-radius:10px; padding:10px 14px; font-size:14px; color:var(--navy); margin-top:6px;}
+  .q code{font-family:inherit; font-weight:bold;}
+  ol.steps{margin:0 0 12px 20px;}
+  ol.steps li{margin:10px 0; font-size:15.5px;}
+  pre{background:#0d2b40; color:#cfe9f7; border-radius:12px; padding:16px 18px; overflow-x:auto; font-size:13.5px; margin:12px 0;}
+  table{border-collapse:collapse; width:100%; font-size:14.5px; margin:10px 0 4px;}
+  td, th{border:1px solid #d7e9f2; padding:8px 12px; text-align:left;}
+  th{background:var(--soft); color:var(--navy);}
+  .note{background:#FFF4EA; border-left:4px solid var(--orange); padding:12px 16px; border-radius:0 10px 10px 0; font-size:14.5px; margin:14px 0;}
+  footer{color:#fff; text-align:center; padding:8px 16px 30px; background:var(--navy);}
+  footer a{color:var(--light); text-decoration:none; font-weight:bold;}
+  .footer-wave{display:block; width:100%; height:70px; margin-top:60px;}
+</style>
+</head>
+<body>
+
+<svg class="wave-top" viewBox="0 0 1440 120" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+  <path d="M0 120 C 280 30 560 10 800 40 C 1040 70 1240 60 1440 20 L 1440 0 L 0 0 Z" fill="#03749C"/>
+  <path d="M0 120 C 300 50 620 30 880 55 C 1120 78 1300 70 1440 45 L 1440 0 L 0 0 Z" fill="#15B1D7" opacity=".55"/>
+</svg>
+
+<div class="wrap">
+  <header>
+    <div class="label">III Дальневосточный слёт «Лидеры изменений СПО» · Владивосток · 17–18 июня 2026</div>
+    <h1>Практикум: собираем RAG-агента<br>от теории к работающему прототипу</h1>
+    <p class="sub">Материалы продвинутого мастер-класса <b>Ярослава Шуваева</b> — готовые рабочие процессы (флоу) LangFlow,
+    датасет и пошаговая инструкция. Скачайте флоу, импортируйте и соберите своего агента.</p>
+  </header>
+
+  <h2 id="flows">Демо-флоу</h2>
+  <div class="cards">
+
+    <div class="card" id="demo1">
+      <img src="img/demo1.png" alt="Канва LangFlow: простой RAG">
+      <div class="body">
+        <span class="badge">RAG · база знаний</span>
+        <h3>Демо 1 — Простой RAG: поиск по документам</h3>
+        <p>Классическая связка: документы → нарезка на фрагменты → векторное хранилище (pgvector) → поиск по смыслу → ответ LLM.
+        Отвечает по 223-ФЗ, Трудовому кодексу и Кодексу этики ИИ.</p>
+        <a class="btn" href="flows/demo1_simple_rag.json" download>Скачать флоу</a>
+        <div class="q">Тестовый вопрос: <code>Какие способы закупки предусмотрены 223-ФЗ?</code></div>
+      </div>
+    </div>
+
+    <div class="card" id="demo2">
+      <img src="img/demo2.png" alt="Канва LangFlow: RAG с цитатами">
+      <div class="body">
+        <span class="badge">RAG · проверяемость</span>
+        <h3>Демо 2 — RAG с цитатами и источниками</h3>
+        <p>Тот же конвейер, но промпт требует указывать документ, страницу и дословную цитату —
+        ответ можно проверить. Обязательный паттерн для юристов и госсектора.</p>
+        <a class="btn" href="flows/demo2_rag_citations.json" download>Скачать флоу</a>
+        <div class="q">Тестовый вопрос: <code>Какова продолжительность основного отпуска? Укажи документ, статью и цитату.</code></div>
+      </div>
+    </div>
+
+    <div class="card" id="demo3">
+      <img src="img/demo3.png" alt="Канва LangFlow: гибридный поиск">
+      <div class="body">
+        <span class="badge">RAG · гибридный поиск</span>
+        <h3>Демо 3 — Гибридный поиск (вектор + ключевые слова)</h3>
+        <p>Смысловой поиск ловит синонимы, полнотекстовый — точные термины и номера статей.
+        Вместе они дают заметно более полные ответы, чем каждый по отдельности.</p>
+        <a class="btn" href="flows/demo3_hybrid_search.json" download>Скачать флоу</a>
+        <div class="q">Тестовый вопрос: <code>Что говорится о статье 3.6 и о принципах закупок?</code></div>
+      </div>
+    </div>
+
+    <div class="card" id="demo4">
+      <img src="img/demo4.png" alt="Канва LangFlow: агент с SQL-инструментом">
+      <div class="body">
+        <span class="badge">Агент · tool calling</span>
+        <h3>Демо 4 — Агент с SQL-инструментом (tool calling)</h3>
+        <p>LLM сама разбирает запрос на критерии и вызывает инструмент структурированного поиска по базе кандидатов:
+        семантика + фильтры (зарплата, опыт). Живой пример tool calling.</p>
+        <a class="btn" href="flows/demo4_sql_agent.json" download>Скачать флоу</a>
+        <div class="q">Тестовый вопрос: <code>Найди кандидатов на позицию аналитика данных с зарплатой до 150 000</code></div>
+      </div>
+    </div>
+
+    <div class="card" id="demo5">
+      <img src="img/demo5.png" alt="Канва LangFlow: онтологический RAG">
+      <div class="body">
+        <span class="badge">RAG · граф знаний</span>
+        <h3>Демо 5 — Онтологический RAG (граф знаний)</h3>
+        <p>Продвинутый уровень: при индексации LLM извлекает сущности и связи, а при поиске
+        ответ собирается с учётом структуры знаний, а не только похожести текста.</p>
+        <a class="btn" href="flows/demo5_ontological_rag.json" download>Скачать флоу</a>
+        <div class="q">Тестовый вопрос: <code>Какие принципы этики ИИ связаны с ответственностью разработчика?</code></div>
+      </div>
+    </div>
+  </div>
+
+  <h2 id="setup">Как развернуть у себя</h2>
+  <ol class="steps">
+    <li><b>Поднимите LangFlow + PostgreSQL (pgvector).</b> Готовый <a href="server/docker-compose.yml">docker-compose.yml</a>:
+      <pre>mkdir rag-workshop && cd rag-workshop
+curl -LO https://wybaeb.github.io/vladivostok-ai-workshop/server/docker-compose.yml
+docker compose up -d
+# LangFlow: http://localhost:7860</pre></li>
+    <li><b>Импортируйте флоу.</b> В LangFlow: <i>New Flow → Import</i> → выберите скачанный JSON.</li>
+    <li><b>Заполните Global Variables</b> (Settings → Global Variables):
+      <table>
+        <tr><th>Переменная</th><th>Что это</th><th>Где взять</th></tr>
+        <tr><td><b>openai_api_key</b></td><td>Ключ OpenAI-совместимого API</td><td>Выдаётся на мастер-классе (подойдёт и свой: GigaChat, DeepSeek, OpenAI)</td></tr>
+        <tr><td><b>openai_api_base</b></td><td>Адрес API-провайдера</td><td>Выдаётся вместе с ключом</td></tr>
+        <tr><td><b>pgvector_url</b></td><td>Строка подключения к PostgreSQL</td><td>Из docker-compose: <code>postgresql+psycopg2://student:&lt;пароль&gt;@localhost:5433/rag_demo</code></td></tr>
+      </table></li>
+    <li><b>Загрузите датасет.</b> Документы для индексации: <a href="data/223_fz.txt">223-ФЗ</a>,
+      <a href="data/labor_code_ch19.txt">ТК РФ (гл. 19)</a>, <a href="data/ai_ethics_code.txt">Кодекс этики ИИ</a>.
+      В флоу Демо 1: компонент <i>File</i> → загрузите файлы → нажмите ⚡ на компоненте ингеста.</li>
+    <li><b>Откройте Playground</b> (кнопка справа сверху) и задайте тестовый вопрос.</li>
+  </ol>
+
+  <div class="note"><b>Без секретов:</b> в опубликованных флоу все ключи и пароли заменены на <code>&lt;SET_ME&gt;</code> или
+  ссылаются на ваши Global Variables. Ничего не заработает, пока вы не подставите свои значения — так и задумано.</div>
+
+  <h2 id="map">Что есть что в RAG-конвейере</h2>
+  <table>
+    <tr><th>Компонент</th><th>Роль</th></tr>
+    <tr><td>File / PDF Loader</td><td>Загружает документы базы знаний</td></tr>
+    <tr><td>Split Text</td><td>Режет документы на фрагменты (чанки) ~500 символов</td></tr>
+    <tr><td>Embeddings</td><td>Превращает фрагменты и вопрос в смысловые векторы</td></tr>
+    <tr><td>PGVector</td><td>Хранит векторы и ищет ближайшие по смыслу фрагменты</td></tr>
+    <tr><td>Prompt</td><td>Складывает найденный контекст + вопрос в инструкцию для LLM</td></tr>
+    <tr><td>LLM</td><td>Формулирует ответ строго по найденному контексту</td></tr>
+    <tr><td>Agent + Tools</td><td>Сама решает, какой инструмент вызвать (SQL, поиск, калькулятор)</td></tr>
+  </table>
+</div>
+
+<svg class="footer-wave" viewBox="0 0 1440 70" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+  <path d="M0 70 L 0 40 C 320 0 640 70 920 45 C 1180 22 1330 35 1440 20 L 1440 70 Z" fill="#023D67"/>
+</svg>
+<footer>
+  <p>Ярослав Шуваев · <a href="https://shuvaev.com">shuvaev.com</a> · Telegram: <a href="https://t.me/yaroslav_shuvaev">@yaroslav_shuvaev</a></p>
+  <p style="opacity:.7; font-size:13px; margin-top:6px;">Мастер-класс «ИИ в организациях: RAG-агенты и практика внедрения» · Владивосток, июнь 2026</p>
+</footer>
+</body>
+</html>

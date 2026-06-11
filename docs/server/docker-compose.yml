@@ -1,0 +1,40 @@
+# Практикум «Собираем RAG-агента» — Владивосток 2026
+# LangFlow + PostgreSQL (pgvector). Запуск: docker compose up -d
+services:
+  langflow:
+    image: langflowai/langflow:latest
+    ports:
+      - "7860:7860"
+    environment:
+      - LANGFLOW_DATABASE_URL=postgresql+psycopg://langflow:CHANGE_ME@postgres:5432/langflow
+      - LANGFLOW_AUTO_LOGIN=true
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  postgres:
+    image: pgvector/pgvector:pg17
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_DB: langflow
+      POSTGRES_USER: langflow
+      POSTGRES_PASSWORD: CHANGE_ME
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U langflow -d langflow"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+
+# После старта создайте БД для векторов:
+#   docker exec -it <postgres_container> psql -U langflow -c "CREATE DATABASE rag_demo;"
+#   docker exec -it <postgres_container> psql -U langflow -d rag_demo -c "CREATE EXTENSION vector;"
+# Строка подключения для Global Variable pgvector_url:
+#   postgresql+psycopg2://langflow:CHANGE_ME@localhost:5433/rag_demo
